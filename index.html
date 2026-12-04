@@ -2,98 +2,139 @@
 <html lang="hu">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f1020">
 <title>Szerencsekerék</title>
 <style>
-  :root{--bg:#0f1020;--card:#1a1b33;--txt:#f2f2f7;--mut:#9a9bb5;--acc:#ffcc33;--acc2:#ff5c7a}
+  :root{--bg:#0f1020;--card:#1a1b33;--card2:#24254a;--txt:#f2f2f7;--mut:#9a9bb5;--acc:#ffcc33;--acc2:#ff5c7a;--line:#2c2d4d}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 20px)}
-  h1{font-size:20px;margin:4px 0 2px;letter-spacing:.5px}
-  .sub{color:var(--mut);font-size:13px;margin-bottom:12px}
-  .tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px;margin-bottom:14px;width:100%;max-width:440px}
-  .tabs button{flex:1;padding:10px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-weight:600;font-size:15px}
-  .tabs button.on{background:var(--acc);color:#1a1300}
-  .view{width:100%;max-width:440px;display:none;flex-direction:column;align-items:center}
-  .view.on{display:flex}
-  .wheelWrap{position:relative;width:min(92vw,420px);aspect-ratio:1}
-  canvas{width:100%;height:100%;display:block}
-  .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--acc2);filter:drop-shadow(0 3px 3px rgba(0,0,0,.5));z-index:2}
-  .hub{position:absolute;inset:0;margin:auto;width:20%;height:20%;border-radius:50%;background:var(--bg);border:4px solid var(--acc);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(12px,3.6vw,16px);color:var(--acc)}
-  .btn{border:0;border-radius:14px;padding:15px 18px;font-size:17px;font-weight:700;background:var(--acc);color:#1a1300;width:100%;margin-top:16px}
-  .btn:disabled{opacity:.5}
-  .btn.sec{background:var(--card);color:var(--txt);font-weight:600;font-size:15px;padding:12px}
-  .row{display:flex;gap:8px;width:100%}
-  .row .btn{margin-top:8px}
-  .opt{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;margin-top:12px;width:100%}
-  .opt input{width:20px;height:20px;accent-color:var(--acc)}
-  textarea{width:100%;min-height:42vh;background:var(--card);color:var(--txt);border:1px solid #2c2d4d;border-radius:12px;padding:12px;font-size:16px;line-height:1.45;resize:vertical}
-  .hint{color:var(--mut);font-size:13px;margin:8px 0 0;align-self:flex-start}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 56px) 12px calc(env(safe-area-inset-bottom) + 18px);overflow:hidden}
+  .gear{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;width:46px;height:46px;border-radius:14px;border:0;background:var(--card);color:var(--txt);font-size:24px;z-index:5;display:flex;align-items:center;justify-content:center}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%}
+  .wheelWrap{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  .pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-top:32px solid var(--acc2);filter:drop-shadow(0 3px 3px rgba(0,0,0,.5));z-index:2;pointer-events:none}
+  .btn{border:0;border-radius:14px;padding:15px 18px;font-size:17px;font-weight:700;background:var(--acc);color:#1a1300;width:100%}
+  .btn:disabled{opacity:.45}
+  .btn.sec{background:var(--card2);color:var(--txt);font-weight:600;font-size:14px;padding:11px 8px}
+  .btn.danger{background:#3a1d2a;color:#ff8fa3}
+  .spinBtn{max-width:440px;margin-top:18px}
+
+  /* Settings sheet */
+  .sheet{position:fixed;inset:0;z-index:20;display:flex;justify-content:flex-end;pointer-events:none}
+  .sheet .shade{position:absolute;inset:0;background:rgba(5,5,15,.6);opacity:0;transition:opacity .25s}
+  .sheet .panel{position:relative;width:min(100%,480px);height:100%;background:var(--bg);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 30px)}
+  .sheet.on{pointer-events:auto}
+  .sheet.on .shade{opacity:1}
+  .sheet.on .panel{transform:none}
+  .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .ph h2{margin:0;font-size:20px}
+  .x{width:40px;height:40px;border-radius:12px;border:0;background:var(--card);color:var(--txt);font-size:20px}
+  .sec-t{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:20px 0 8px;font-weight:700}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:7px}
+  .chip img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+  .chip.on{background:var(--acc);color:#1a1300;border-color:var(--acc)}
+  .chip.add{border-style:dashed;color:var(--acc)}
+  input[type=text],textarea{width:100%;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit}
+  textarea{min-height:34vh;line-height:1.45;resize:vertical}
+  .hint{color:var(--mut);font-size:13px;margin-top:6px}
   .count{color:var(--acc);font-weight:700}
-  .hist{width:100%;margin-top:14px}
-  .hist h3{font-size:14px;color:var(--mut);margin:0 0 6px;font-weight:600}
-  .hist ol{margin:0;padding-left:22px;color:var(--txt);font-size:14px;max-height:140px;overflow:auto}
-  .modal{position:fixed;inset:0;background:rgba(5,5,15,.75);display:none;align-items:center;justify-content:center;padding:24px;z-index:10;backdrop-filter:blur(4px)}
+  .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .imgRow{display:flex;gap:12px;align-items:center}
+  .thumb{width:84px;height:84px;border-radius:50%;background:var(--card) center/cover no-repeat;border:3px solid var(--acc);flex:none;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px;text-align:center}
+  .imgBtns{flex:1;display:flex;flex-direction:column;gap:8px}
+  .save{margin-top:14px}
+  .save.dirty{box-shadow:0 0 0 3px rgba(255,204,51,.35)}
+  .opt{display:flex;align-items:center;gap:10px;color:var(--txt);font-size:15px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .opt input{width:22px;height:22px;accent-color:var(--acc)}
+  .hist{margin:0;padding-left:22px;font-size:14px;max-height:180px;overflow:auto;color:var(--txt)}
+  .empty{color:var(--mut);font-size:14px}
+
+  .modal{position:fixed;inset:0;background:rgba(5,5,15,.75);display:none;align-items:center;justify-content:center;padding:24px;z-index:30;backdrop-filter:blur(4px)}
   .modal.on{display:flex}
   .card{background:var(--card);border-radius:20px;padding:26px 22px;text-align:center;width:100%;max-width:360px;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
-  .card .lbl{color:var(--mut);font-size:14px;text-transform:uppercase;letter-spacing:1px}
-  .card .res{font-size:30px;font-weight:800;margin:12px 0 6px;color:var(--acc);word-break:break-word}
+  .card .res{font-size:30px;font-weight:800;margin:6px 0 18px;color:var(--acc);word-break:break-word}
+  .card .btn+.btn{margin-top:10px}
   @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
   input[type=file]{display:none}
-  .toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);left:50%;transform:translateX(-50%);background:#2c2d4d;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);left:50%;transform:translateX(-50%);background:#2c2d4d;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:40}
   .toast.on{opacity:1}
 </style>
 </head>
 <body>
-  <h1>🎡 Szerencsekerék</h1>
-  <div class="sub">Írd be vagy importáld a listát, aztán pörgess!</div>
+  <button class="gear" id="gearBtn" aria-label="Beállítások">⚙️</button>
 
-  <div class="tabs">
-    <button id="tWheel" class="on">Kerék</button>
-    <button id="tList">Lista (<span id="tabCount">0</span>)</button>
-  </div>
-
-  <!-- KERÉK -->
-  <section id="vWheel" class="view on">
-    <div class="wheelWrap">
+  <div class="stage">
+    <div class="wheelWrap" id="wrap">
       <div class="pointer"></div>
       <canvas id="wheel"></canvas>
-      <div class="hub" id="hub">PÖRGESS</div>
     </div>
-    <button class="btn" id="spinBtn">Pörgetés</button>
-    <label class="opt"><input type="checkbox" id="removeWin"> Kisorsolt elem eltávolítása a kerékről</label>
-    <label class="opt"><input type="checkbox" id="soundOn" checked> Hang</label>
-    <div class="hist" id="histBox" hidden>
-      <h3>Előzmények</h3>
-      <ol id="hist"></ol>
-    </div>
-  </section>
+    <button class="btn spinBtn" id="spinBtn">Pörgetés</button>
+  </div>
 
-  <!-- LISTA -->
-  <section id="vList" class="view">
-    <textarea id="items" placeholder="Soronként egy elem…&#10;pl.&#10;Pizza&#10;Gyros&#10;Sushi"></textarea>
-    <div class="hint">Soronként egy elem · <span class="count" id="count">0</span> db</div>
-    <div class="row">
-      <button class="btn sec" id="importBtn">📂 Importálás</button>
-      <button class="btn sec" id="exportBtn">💾 Exportálás</button>
+  <!-- BEÁLLÍTÁSOK -->
+  <div class="sheet" id="sheet">
+    <div class="shade" id="shade"></div>
+    <div class="panel">
+      <div class="ph"><h2>Beállítások</h2><button class="x" id="closeSheet">✕</button></div>
+
+      <div class="sec-t">Listák</div>
+      <div class="chips" id="chips"></div>
+
+      <div class="sec-t">Lista neve</div>
+      <input type="text" id="listName" placeholder="pl. Ebéd, Kihívások…" maxlength="40">
+
+      <div class="sec-t">Kép a kerék közepére</div>
+      <div class="imgRow">
+        <div class="thumb" id="thumb">nincs kép</div>
+        <div class="imgBtns">
+          <button class="btn sec" id="imgUpload">📷 Kép kiválasztása</button>
+          <button class="btn sec" id="imgUrl">🔗 Kép linkről</button>
+          <button class="btn sec danger" id="imgDel">Kép törlése</button>
+        </div>
+      </div>
+      <input type="file" id="imgFile" accept="image/*">
+
+      <div class="sec-t">Elemek (soronként egy)</div>
+      <textarea id="items" placeholder="Soronként egy elem…"></textarea>
+      <div class="hint"><span class="count" id="count">0</span> elem</div>
+      <div class="grid">
+        <button class="btn sec" id="importBtn">📂 Import</button>
+        <button class="btn sec" id="exportBtn">💾 Export</button>
+        <button class="btn sec" id="shuffleBtn">🔀 Keverés</button>
+      </div>
+      <div class="grid2">
+        <button class="btn sec" id="dedupeBtn">🧹 Duplikátumok ki</button>
+        <button class="btn sec" id="clearItems">🗑️ Elemek törlése</button>
+      </div>
+      <div class="hint">Import: .txt (soronként), .csv (vessző / pontosvessző), .json (tömb).</div>
+      <input type="file" id="file" accept=".txt,.csv,.json,text/plain,text/csv,application/json">
+
+      <button class="btn save" id="saveBtn">Mentés</button>
+      <button class="btn sec danger" id="delList" style="margin-top:10px">Lista törlése</button>
+
+      <div class="sec-t">Beállítások</div>
+      <label class="opt"><input type="checkbox" id="removeWin"> Kisorsolt elem eltávolítása a listából</label>
+      <label class="opt"><input type="checkbox" id="soundOn"> Kattogó hang</label>
+      <label class="opt"><input type="checkbox" id="vibOn"> Rezgés</label>
+
+      <div class="sec-t">Előzmények</div>
+      <ol class="hist" id="hist"></ol>
+      <div class="empty" id="histEmpty">Még nem volt pörgetés.</div>
+      <button class="btn sec" id="clearHist" style="margin-top:10px">Előzmények törlése</button>
     </div>
-    <div class="row">
-      <button class="btn sec" id="shuffleBtn">🔀 Keverés</button>
-      <button class="btn sec" id="dedupeBtn">🧹 Duplikátumok ki</button>
-      <button class="btn sec" id="clearBtn">🗑️ Törlés</button>
-    </div>
-    <div class="hint">Importálható: .txt (soronként), .csv (vessző / pontosvessző), .json (tömb). A lista automatikusan mentődik a telefonon.</div>
-    <button class="btn" id="doneBtn">Kész → Kerék</button>
-    <input type="file" id="file" accept=".txt,.csv,.json,text/plain,text/csv,application/json">
-  </section>
+  </div>
 
   <div class="modal" id="modal">
     <div class="card">
-      <div class="lbl">A mai nyertes</div>
       <div class="res" id="res">–</div>
       <button class="btn" id="againBtn">Újra pörgetem</button>
       <button class="btn sec" id="closeBtn">Bezárás</button>
@@ -104,187 +145,350 @@
 
 <script>
 (() => {
-  const KEY = 'szerencsekerek.v1';
+  const KEY = 'szerencsekerek.v2';
   const $ = id => document.getElementById(id);
   const cv = $('wheel'), ctx = cv.getContext('2d');
-  const ta = $('items');
   const COLORS = ['#ff5c7a','#ffcc33','#4cd4a0','#4aa8ff','#b07cff','#ff8f40','#2ee6d6','#f25ce6','#8be04a','#ff6b6b','#5c7cff','#ffd166'];
+  const TAU = Math.PI * 2;
+  const uid = () => Math.random().toString(36).slice(2, 10);
 
-  let items = [], angle = 0, spinning = false, history = [];
+  // ---------- állapot ----------
+  let S = { lists: [], activeId: null, removeWin: false, sound: true, vib: true, history: [] };
+  let draft = null;          // a beállításokban szerkesztett lista
+  let labelImg = null, labelSrc = null;
 
-  // ---- tárolás (try/catch, ha a böngésző tiltja) ----
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ text: ta.value, removeWin: $('removeWin').checked, sound: $('soundOn').checked, history })); } catch(e){} };
-  const load = () => {
-    try {
-      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (d) { ta.value = d.text || ''; $('removeWin').checked = !!d.removeWin; $('soundOn').checked = d.sound !== false; history = d.history || []; }
-    } catch(e){}
-    if (!ta.value.trim()) ta.value = ['Pizza','Gyros','Sushi','Burger','Lángos','Pho leves','Tészta','Saláta'].join('\n');
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch (e) { toast('Nincs elég hely a mentéshez – próbálj kisebb képet'); }
   };
+  const load = () => {
+    try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d && d.lists && d.lists.length) S = Object.assign(S, d); } catch (e) {}
+    if (!S.lists.length) {
+      let items = ['Pizza','Gyros','Sushi','Burger','Lángos','Pho leves','Tészta','Saláta'];
+      try { const old = JSON.parse(localStorage.getItem('szerencsekerek.v1') || 'null'); if (old && old.text) items = old.text.split(/\r?\n/).map(s => s.trim()).filter(Boolean); } catch (e) {}
+      const l = { id: uid(), name: 'Első lista', items, image: null };
+      S.lists = [l]; S.activeId = l.id;
+    }
+    if (!S.lists.find(l => l.id === S.activeId)) S.activeId = S.lists[0].id;
+  };
+  const active = () => S.lists.find(l => l.id === S.activeId);
+  const items = () => active().items;
 
-  const parse = () => ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-
-  function refresh() {
-    items = parse();
-    $('count').textContent = items.length;
-    $('tabCount').textContent = items.length;
-    $('spinBtn').disabled = items.length < 2;
+  // ---------- kerék geometria ----------
+  let angle = 0, size = 0;
+  function layout() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    size = Math.max(200, Math.min(vw - 24, vh - 190, 620));
+    const w = $('wrap'); w.style.width = w.style.height = size + 'px';
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = size * dpr; cv.height = size * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     draw();
-    renderHist();
-    save();
   }
 
-  // ---- rajzolás ----
-  function resize() {
-    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
-    cv.width = r.width * dpr; cv.height = r.height * dpr;
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    draw();
+  function setLabel() {
+    const src = active().image || null;
+    if (src === labelSrc) return;
+    labelSrc = src; labelImg = null;
+    if (!src) { draw(); return; }
+    const im = new Image();
+    im.onload = () => { if (labelSrc === src) { labelImg = im; draw(); } };
+    im.onerror = () => { if (labelSrc === src) toast('A kép nem tölthető be'); };
+    im.src = src;
   }
 
   function draw() {
-    const w = cv.getBoundingClientRect().width; if (!w) return;
-    const c = w/2, R = c - 6;
-    ctx.clearRect(0,0,w,w);
-    const n = Math.max(items.length, 1), seg = 2*Math.PI/n;
+    const w = size; if (!w) return;
+    const list = items();
+    const c = w / 2, R = c - 6;
+    const L = labelImg ? R * 0.3 : R * 0.07;   // középső "lemezcímke"
+    ctx.clearRect(0, 0, w, w);
+    const n = Math.max(list.length, 1), seg = TAU / n;
     for (let i = 0; i < n; i++) {
-      const a0 = angle + i*seg - Math.PI/2;
-      ctx.beginPath(); ctx.moveTo(c,c); ctx.arc(c,c,R,a0,a0+seg); ctx.closePath();
-      let col = items.length ? COLORS[i % COLORS.length] : '#2c2d4d';
-      if (n % COLORS.length === 1 && i === n-1 && n > 1) col = COLORS[(i+3) % COLORS.length]; // ne legyen két egyforma szomszéd
+      const a0 = angle + i * seg - Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, R, a0, a0 + seg); ctx.closePath();
+      let col = list.length ? COLORS[i % COLORS.length] : '#2c2d4d';
+      if (n > 1 && n % COLORS.length === 1 && i === n - 1) col = COLORS[(i + 3) % COLORS.length];
       ctx.fillStyle = col; ctx.fill();
-      ctx.strokeStyle = 'rgba(15,16,32,.6)'; ctx.lineWidth = 2; ctx.stroke();
-      if (!items.length) continue;
+      ctx.strokeStyle = 'rgba(15,16,32,.55)'; ctx.lineWidth = 2; ctx.stroke();
+      if (!list.length) continue;
       ctx.save();
-      ctx.translate(c,c); ctx.rotate(a0 + seg/2);
+      ctx.translate(c, c); ctx.rotate(a0 + seg / 2);
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#11121f';
-      const fs = Math.max(9, Math.min(18, (R*seg)/2.2, 260/n + 6));
+      const fs = Math.max(9, Math.min(20, (R * seg) / 2.2, 300 / n + 6));
       ctx.font = `700 ${fs}px -apple-system,Segoe UI,Roboto,sans-serif`;
-      let t = items[i]; const maxW = R*0.72;
-      while (ctx.measureText(t).width > maxW && t.length > 2) t = t.slice(0,-2) + '…';
-      ctx.fillText(t, R - 12, 0);
+      let t = list[i]; const maxW = R - 14 - L - 10;
+      while (ctx.measureText(t).width > maxW && t.length > 2) t = t.slice(0, -2) + '…';
+      ctx.fillText(t, R - 14, 0);
       ctx.restore();
     }
-    ctx.beginPath(); ctx.arc(c,c,R,0,2*Math.PI); ctx.lineWidth = 6; ctx.strokeStyle = '#ffcc33'; ctx.stroke();
+    // bakelit barázdák
+    ctx.strokeStyle = 'rgba(0,0,0,.07)'; ctx.lineWidth = 1;
+    for (let r = L + 10; r < R - 4; r += 9) { ctx.beginPath(); ctx.arc(c, c, r, 0, TAU); ctx.stroke(); }
+    // külső perem
+    ctx.beginPath(); ctx.arc(c, c, R, 0, TAU); ctx.lineWidth = 6; ctx.strokeStyle = '#ffcc33'; ctx.stroke();
+    // címke / kép középen – együtt forog a kerékkel
+    ctx.save(); ctx.translate(c, c); ctx.rotate(angle);
+    ctx.beginPath(); ctx.arc(0, 0, L, 0, TAU); ctx.fillStyle = '#0f1020'; ctx.fill();
+    if (labelImg) {
+      ctx.save(); ctx.clip();
+      const iw = labelImg.naturalWidth, ih = labelImg.naturalHeight, s = Math.max(2 * L / iw, 2 * L / ih);
+      ctx.drawImage(labelImg, -iw * s / 2, -ih * s / 2, iw * s, ih * s);
+      ctx.restore();
+    }
+    ctx.lineWidth = 4; ctx.strokeStyle = '#ffcc33'; ctx.beginPath(); ctx.arc(0, 0, L, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(3, R * 0.018), 0, TAU); ctx.fillStyle = '#d9d9e3'; ctx.fill(); // tengely
+    ctx.restore();
   }
 
-  // ---- hang ----
+  const idxAt = a => {
+    const n = items().length; if (!n) return -1;
+    const norm = ((-a % TAU) + TAU) % TAU;
+    return Math.floor(norm / (TAU / n)) % n;
+  };
+
+  // ---------- hang + rezgés ----------
   let ac;
   function tick() {
-    if (!$('soundOn').checked) return;
+    if (!S.sound) return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
       const o = ac.createOscillator(), g = ac.createGain();
-      o.frequency.value = 900; o.type = 'square';
-      g.gain.setValueAtTime(.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .04);
-      o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .05);
-    } catch(e){}
+      o.frequency.value = 1000; o.type = 'square';
+      g.gain.setValueAtTime(.05, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .03);
+      o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .04);
+    } catch (e) {}
   }
+  const vib = p => { if (S.vib && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
 
-  // ---- pörgetés ----
-  function spin() {
-    if (spinning || items.length < 2) return;
-    spinning = true; $('spinBtn').disabled = true; $('hub').textContent = '…';
-    const n = items.length, seg = 2*Math.PI/n;
-    const win = (crypto.getRandomValues(new Uint32Array(1))[0]) % n;
-    // a mutató felül van: a nyertes szelet közepe kerüljön 0 szögre (felül)
-    const jitter = (Math.random() - .5) * seg * 0.7;
-    const target = -(win*seg + seg/2) + jitter;
-    const cur = ((angle % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
-    let delta = ((target - cur) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI);
-    delta += 2*Math.PI * (6 + Math.floor(Math.random()*3));
-    const start = angle, dur = 4800 + Math.random()*1200, t0 = performance.now();
-    let lastIdx = -1;
-    if (navigator.vibrate) try { navigator.vibrate(15); } catch(e){}
-    (function frame(now) {
-      const p = Math.min(1, (now - t0)/dur);
-      const e = 1 - Math.pow(1 - p, 4);
-      angle = start + delta*e;
-      const norm = ((-angle % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
-      const idx = Math.floor(norm/seg) % n;
-      if (idx !== lastIdx) { tick(); lastIdx = idx; }
-      draw();
-      if (p < 1) requestAnimationFrame(frame); else done(win);
-    })(t0);
-  }
+  // ---------- fizika: szabad forgás súrlódással ----------
+  let omega = 0, freeSpin = false, lastT = 0, lastIdx = -1, raf = 0;
+  const K = 0.5, C = 0.7; // arányos + állandó fékezés
 
-  function done(win) {
-    spinning = false; $('hub').textContent = 'PÖRGESS';
-    const val = items[win];
-    $('res').textContent = val;
-    $('modal').classList.add('on');
-    if (navigator.vibrate) try { navigator.vibrate([40,40,80]); } catch(e){}
-    history.unshift(val); history = history.slice(0, 30);
-    if ($('removeWin').checked) {
-      const lines = parse(); lines.splice(win, 1); ta.value = lines.join('\n');
+  function loop(t) {
+    const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
+    if (freeSpin) {
+      const sgn = Math.sign(omega);
+      omega -= sgn * (K * Math.abs(omega) + C) * dt;
+      if (Math.sign(omega) !== sgn || Math.abs(omega) < 0.04) { omega = 0; freeSpin = false; }
+      angle += omega * dt;
+      checkTick(); draw();
+      if (!freeSpin) { raf = 0; finish(); return; }
     }
-    refresh();
+    raf = requestAnimationFrame(loop);
+  }
+  function startLoop() { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(loop); } }
+  function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  function checkTick() { const i = idxAt(angle); if (i !== lastIdx) { if (lastIdx !== -1) tick(); lastIdx = i; } }
+
+  function launch(v) {
+    if (items().length < 2) { toast('Legalább 2 elem kell'); return; }
+    omega = v; freeSpin = true; $('spinBtn').disabled = true; vib(15); startLoop();
+  }
+  function spinButton() {
+    if (freeSpin || dragging) return;
+    const r = crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+    launch(16 + r * 12);
+  }
+  function finish() {
+    $('spinBtn').disabled = false;
+    const i = idxAt(angle); if (i < 0) return;
+    const val = items()[i];
+    $('res').textContent = val; $('modal').classList.add('on'); vib([40, 40, 80]);
+    S.history.unshift(val); S.history = S.history.slice(0, 50);
+    if (S.removeWin) { active().items.splice(i, 1); draw(); }
+    save(); renderHist();
   }
 
-  function renderHist() {
-    $('histBox').hidden = !history.length;
-    $('hist').innerHTML = '';
-    history.forEach(h => { const li = document.createElement('li'); li.textContent = h; $('hist').appendChild(li); });
+  // ---------- kézi forgatás (DJ-lemez) ----------
+  let dragging = false, prevA = 0, samples = [];
+  const ptrAngle = e => { const r = cv.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)); };
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    dragging = true; freeSpin = false; omega = 0; $('spinBtn').disabled = false;
+    prevA = ptrAngle(e); samples = [{ t: performance.now(), a: angle }];
+    if (ac && ac.state === 'suspended') ac.resume();
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const a = ptrAngle(e); let d = a - prevA;
+    if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU;
+    angle += d; prevA = a;
+    const now = performance.now(); samples.push({ t: now, a: angle });
+    while (samples.length > 2 && now - samples[0].t > 100) samples.shift();
+    checkTick(); draw();
+  });
+  const endDrag = () => {
+    if (!dragging) return; dragging = false;
+    const now = performance.now();
+    while (samples.length > 2 && now - samples[0].t > 100) samples.shift();
+    const f = samples[0], l = samples[samples.length - 1];
+    const dt = Math.max(16, now - f.t) / 1000;
+    const v = (l.a - f.a) / dt;
+    if (Math.abs(v) > 2.5) launch(Math.sign(v) * Math.min(Math.abs(v), 45));
+  };
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+
+  // ---------- beállítások panel ----------
+  function openSheet() { loadDraft(); renderChips(); renderOpts(); renderHist(); $('sheet').classList.add('on'); }
+  function closeSheet() {
+    if (isDirty() && !confirm('Van nem mentett módosítás. Bezárod mentés nélkül?')) return;
+    $('sheet').classList.remove('on');
+  }
+  function loadDraft() {
+    const l = active();
+    draft = { name: l.name, text: l.items.join('\n'), image: l.image || null };
+    $('listName').value = draft.name; $('items').value = draft.text;
+    renderThumb(); updateCount(); markDirty();
+  }
+  const parseText = t => t.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  function isDirty() {
+    if (!draft) return false;
+    const l = active();
+    return $('listName').value.trim() !== l.name || parseText($('items').value).join('\n') !== l.items.join('\n') || draft.image !== (l.image || null);
+  }
+  function markDirty() { const d = isDirty(); $('saveBtn').classList.toggle('dirty', d); $('saveBtn').textContent = d ? 'Mentés •' : 'Mentve ✓'; }
+  function updateCount() { $('count').textContent = parseText($('items').value).length; }
+  function renderThumb() {
+    const t = $('thumb');
+    if (draft.image) { t.style.backgroundImage = `url("${draft.image}")`; t.textContent = ''; }
+    else { t.style.backgroundImage = ''; t.textContent = 'nincs kép'; }
+  }
+  function renderChips() {
+    const box = $('chips'); box.innerHTML = '';
+    S.lists.forEach(l => {
+      const b = document.createElement('button'); b.className = 'chip' + (l.id === S.activeId ? ' on' : '');
+      if (l.image) { const im = document.createElement('img'); im.src = l.image; b.appendChild(im); }
+      b.appendChild(document.createTextNode(l.name || 'Névtelen'));
+      b.onclick = () => switchList(l.id);
+      box.appendChild(b);
+    });
+    const add = document.createElement('button'); add.className = 'chip add'; add.textContent = '+ Új lista';
+    add.onclick = newList; box.appendChild(add);
+  }
+  function switchList(id) {
+    if (id === S.activeId) return;
+    if (isDirty() && !confirm('A jelenlegi lista nem mentett módosításai elvesznek. Váltasz?')) return;
+    S.activeId = id; save(); afterSwitch();
+  }
+  function afterSwitch() { angle = 0; lastIdx = -1; freeSpin = false; setLabel(); draw(); loadDraft(); renderChips(); }
+  function newList() {
+    if (isDirty() && !confirm('A jelenlegi lista nem mentett módosításai elvesznek. Új listát hozol létre?')) return;
+    let n = S.lists.length + 1, name = 'Új lista ' + n;
+    while (S.lists.some(l => l.name === name)) name = 'Új lista ' + (++n);
+    const l = { id: uid(), name, items: [], image: null };
+    S.lists.push(l); S.activeId = l.id; save(); afterSwitch();
+    setTimeout(() => { $('listName').focus(); $('listName').select(); }, 50);
+  }
+  function saveList() {
+    const l = active();
+    const name = $('listName').value.trim() || 'Névtelen lista';
+    if (S.lists.some(x => x.id !== l.id && x.name.toLowerCase() === name.toLowerCase())) { toast('Már van ilyen nevű lista'); return; }
+    l.name = name; l.items = parseText($('items').value); l.image = draft.image;
+    $('listName').value = name;
+    save(); setLabel(); draw(); renderChips(); markDirty(); toast('Lista elmentve');
+  }
+  function deleteList() {
+    if (S.lists.length < 2) { toast('Az utolsó listát nem lehet törölni'); return; }
+    if (!confirm(`Törlöd a(z) „${active().name}” listát?`)) return;
+    S.lists = S.lists.filter(l => l.id !== S.activeId); S.activeId = S.lists[0].id; save(); afterSwitch();
   }
 
-  // ---- import / export ----
+  // ---------- kép ----------
+  function compressImage(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const side = Math.min(im.naturalWidth, im.naturalHeight), out = Math.min(600, side);
+        const c = document.createElement('canvas'); c.width = c.height = out;
+        c.getContext('2d').drawImage(im, (im.naturalWidth - side) / 2, (im.naturalHeight - side) / 2, side, side, 0, 0, out, out);
+        URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.85));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); rej(); };
+      im.src = url;
+    });
+  }
+  $('imgUpload').onclick = () => $('imgFile').click();
+  $('imgFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { draft.image = await compressImage(f); renderThumb(); markDirty(); toast('Kép beállítva – ne felejtsd el menteni'); }
+    catch (err) { toast('Ezt a képet nem sikerült beolvasni'); }
+  };
+  $('imgUrl').onclick = () => {
+    const u = prompt('Kép linkje (https://…):'); if (!u) return;
+    if (!/^https?:\/\//i.test(u.trim())) { toast('Érvénytelen link'); return; }
+    draft.image = u.trim(); renderThumb(); markDirty();
+  };
+  $('imgDel').onclick = () => { draft.image = null; renderThumb(); markDirty(); };
+
+  // ---------- import / export / eszközök ----------
   function importText(name, text) {
     let list = [];
     try {
-      if (/\.json$/i.test(name)) {
-        const j = JSON.parse(text);
-        list = (Array.isArray(j) ? j : (j.items || [])).map(String);
-      } else if (/\.csv$/i.test(name)) {
-        list = text.split(/\r?\n|[;,]/);
-      } else {
-        list = text.split(/\r?\n/);
-      }
-    } catch(e) { toast('Nem sikerült beolvasni a fájlt'); return; }
-    list = list.map(s => s.replace(/^"|"$/g,'').trim()).filter(Boolean);
-    if (!list.length) { toast('Üres lista'); return; }
-    const replace = !ta.value.trim() || confirmReplace();
-    ta.value = replace ? list.join('\n') : (ta.value.trim() + '\n' + list.join('\n'));
-    refresh(); toast(`${list.length} elem importálva`);
+      if (/\.json$/i.test(name)) { const j = JSON.parse(text); list = (Array.isArray(j) ? j : (j.items || [])).map(String); }
+      else if (/\.csv$/i.test(name)) list = text.split(/\r?\n|[;,]/);
+      else list = text.split(/\r?\n/);
+    } catch (e) { toast('Nem sikerült beolvasni a fájlt'); return; }
+    list = list.map(s => s.replace(/^"|"$/g, '').trim()).filter(Boolean);
+    if (!list.length) { toast('Üres fájl'); return; }
+    const cur = $('items').value.trim();
+    const replace = !cur || confirm('Lecseréljem a jelenlegi elemeket?\nOK = csere, Mégse = hozzáfűzés');
+    $('items').value = replace ? list.join('\n') : cur + '\n' + list.join('\n');
+    if (replace && !$('listName').value.trim()) $('listName').value = name.replace(/\.[^.]+$/, '');
+    updateCount(); markDirty(); toast(`${list.length} elem importálva`);
   }
-  function confirmReplace() { return window.confirm('Lecseréljem a jelenlegi listát?\nOK = csere, Mégse = hozzáfűzés'); }
-
-  function exportList() {
-    const blob = new Blob([parse().join('\n')], { type: 'text/plain' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lista.txt';
-    document.body.appendChild(a); a.click(); a.remove();
-  }
-
-  function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
-
-  // ---- fülek ----
-  function tab(w) {
-    $('tWheel').classList.toggle('on', w === 'wheel'); $('tList').classList.toggle('on', w === 'list');
-    $('vWheel').classList.toggle('on', w === 'wheel'); $('vList').classList.toggle('on', w === 'list');
-    if (w === 'wheel') requestAnimationFrame(resize);
-  }
-
-  // ---- események ----
-  $('tWheel').onclick = () => tab('wheel');
-  $('tList').onclick = () => tab('list');
-  $('doneBtn').onclick = () => tab('wheel');
-  $('spinBtn').onclick = spin;
-  cv.onclick = spin; $('hub').onclick = spin;
-  $('againBtn').onclick = () => { $('modal').classList.remove('on'); setTimeout(spin, 200); };
-  $('closeBtn').onclick = () => $('modal').classList.remove('on');
-  ta.addEventListener('input', refresh);
-  $('removeWin').onchange = save; $('soundOn').onchange = save;
   $('importBtn').onclick = () => $('file').click();
   $('file').onchange = e => {
-    const f = e.target.files[0]; if (!f) return;
-    const r = new FileReader(); r.onload = () => importText(f.name, r.result); r.readAsText(f); e.target.value = '';
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const r = new FileReader(); r.onload = () => importText(f.name, r.result); r.readAsText(f);
   };
-  $('exportBtn').onclick = exportList;
-  $('shuffleBtn').onclick = () => { const l = parse(); for (let i = l.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [l[i],l[j]] = [l[j],l[i]]; } ta.value = l.join('\n'); refresh(); };
-  $('dedupeBtn').onclick = () => { const b = parse().length; ta.value = [...new Set(parse())].join('\n'); refresh(); toast(`${b - parse().length} duplikátum törölve`); };
-  $('clearBtn').onclick = () => { if (confirm('Biztosan törlöd az egész listát?')) { ta.value = ''; history = []; refresh(); } };
-  window.addEventListener('resize', resize);
+  $('exportBtn').onclick = () => {
+    const blob = new Blob([parseText($('items').value).join('\n')], { type: 'text/plain' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = ($('listName').value.trim() || 'lista').replace(/[^\p{L}\p{N} _-]/gu, '') + '.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  $('shuffleBtn').onclick = () => {
+    const l = parseText($('items').value);
+    for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    $('items').value = l.join('\n'); markDirty();
+  };
+  $('dedupeBtn').onclick = () => {
+    const l = parseText($('items').value), u = [...new Set(l)];
+    $('items').value = u.join('\n'); updateCount(); markDirty(); toast(`${l.length - u.length} duplikátum törölve`);
+  };
+  $('clearItems').onclick = () => { if (confirm('Törlöd az összes elemet ebből a listából?')) { $('items').value = ''; updateCount(); markDirty(); } };
 
-  load(); refresh(); resize();
+  function renderOpts() { $('removeWin').checked = S.removeWin; $('soundOn').checked = S.sound; $('vibOn').checked = S.vib; }
+  $('removeWin').onchange = e => { S.removeWin = e.target.checked; save(); };
+  $('soundOn').onchange = e => { S.sound = e.target.checked; save(); };
+  $('vibOn').onchange = e => { S.vib = e.target.checked; save(); };
+
+  function renderHist() {
+    const h = $('hist'); h.innerHTML = '';
+    S.history.forEach(x => { const li = document.createElement('li'); li.textContent = x; h.appendChild(li); });
+    $('histEmpty').style.display = S.history.length ? 'none' : 'block';
+  }
+  $('clearHist').onclick = () => { S.history = []; save(); renderHist(); };
+
+  function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2000); }
+
+  // ---------- események ----------
+  $('gearBtn').onclick = openSheet;
+  $('closeSheet').onclick = closeSheet;
+  $('shade').onclick = closeSheet;
+  $('saveBtn').onclick = saveList;
+  $('delList').onclick = deleteList;
+  $('listName').addEventListener('input', markDirty);
+  $('items').addEventListener('input', () => { updateCount(); markDirty(); });
+  $('spinBtn').onclick = spinButton;
+  $('againBtn').onclick = () => { $('modal').classList.remove('on'); setTimeout(spinButton, 200); };
+  $('closeBtn').onclick = () => $('modal').classList.remove('on');
+  window.addEventListener('resize', layout);
+
+  load(); setLabel(); layout(); lastIdx = idxAt(angle);
 })();
 </script>
 </body>
