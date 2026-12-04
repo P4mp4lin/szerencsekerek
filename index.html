@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1020">
+<title>Szerencsekerék</title>
+<style>
+  :root{--bg:#0f1020;--card:#1a1b33;--txt:#f2f2f7;--mut:#9a9bb5;--acc:#ffcc33;--acc2:#ff5c7a}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+  body{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 20px)}
+  h1{font-size:20px;margin:4px 0 2px;letter-spacing:.5px}
+  .sub{color:var(--mut);font-size:13px;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px;margin-bottom:14px;width:100%;max-width:440px}
+  .tabs button{flex:1;padding:10px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-weight:600;font-size:15px}
+  .tabs button.on{background:var(--acc);color:#1a1300}
+  .view{width:100%;max-width:440px;display:none;flex-direction:column;align-items:center}
+  .view.on{display:flex}
+  .wheelWrap{position:relative;width:min(92vw,420px);aspect-ratio:1}
+  canvas{width:100%;height:100%;display:block}
+  .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--acc2);filter:drop-shadow(0 3px 3px rgba(0,0,0,.5));z-index:2}
+  .hub{position:absolute;inset:0;margin:auto;width:20%;height:20%;border-radius:50%;background:var(--bg);border:4px solid var(--acc);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(12px,3.6vw,16px);color:var(--acc)}
+  .btn{border:0;border-radius:14px;padding:15px 18px;font-size:17px;font-weight:700;background:var(--acc);color:#1a1300;width:100%;margin-top:16px}
+  .btn:disabled{opacity:.5}
+  .btn.sec{background:var(--card);color:var(--txt);font-weight:600;font-size:15px;padding:12px}
+  .row{display:flex;gap:8px;width:100%}
+  .row .btn{margin-top:8px}
+  .opt{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;margin-top:12px;width:100%}
+  .opt input{width:20px;height:20px;accent-color:var(--acc)}
+  textarea{width:100%;min-height:42vh;background:var(--card);color:var(--txt);border:1px solid #2c2d4d;border-radius:12px;padding:12px;font-size:16px;line-height:1.45;resize:vertical}
+  .hint{color:var(--mut);font-size:13px;margin:8px 0 0;align-self:flex-start}
+  .count{color:var(--acc);font-weight:700}
+  .hist{width:100%;margin-top:14px}
+  .hist h3{font-size:14px;color:var(--mut);margin:0 0 6px;font-weight:600}
+  .hist ol{margin:0;padding-left:22px;color:var(--txt);font-size:14px;max-height:140px;overflow:auto}
+  .modal{position:fixed;inset:0;background:rgba(5,5,15,.75);display:none;align-items:center;justify-content:center;padding:24px;z-index:10;backdrop-filter:blur(4px)}
+  .modal.on{display:flex}
+  .card{background:var(--card);border-radius:20px;padding:26px 22px;text-align:center;width:100%;max-width:360px;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+  .card .lbl{color:var(--mut);font-size:14px;text-transform:uppercase;letter-spacing:1px}
+  .card .res{font-size:30px;font-weight:800;margin:12px 0 6px;color:var(--acc);word-break:break-word}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  input[type=file]{display:none}
+  .toast{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 20px);left:50%;transform:translateX(-50%);background:#2c2d4d;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+  <h1>🎡 Szerencsekerék</h1>
+  <div class="sub">Írd be vagy importáld a listát, aztán pörgess!</div>
+
+  <div class="tabs">
+    <button id="tWheel" class="on">Kerék</button>
+    <button id="tList">Lista (<span id="tabCount">0</span>)</button>
+  </div>
+
+  <!-- KERÉK -->
+  <section id="vWheel" class="view on">
+    <div class="wheelWrap">
+      <div class="pointer"></div>
+      <canvas id="wheel"></canvas>
+      <div class="hub" id="hub">PÖRGESS</div>
+    </div>
+    <button class="btn" id="spinBtn">Pörgetés</button>
+    <label class="opt"><input type="checkbox" id="removeWin"> Kisorsolt elem eltávolítása a kerékről</label>
+    <label class="opt"><input type="checkbox" id="soundOn" checked> Hang</label>
+    <div class="hist" id="histBox" hidden>
+      <h3>Előzmények</h3>
+      <ol id="hist"></ol>
+    </div>
+  </section>
+
+  <!-- LISTA -->
+  <section id="vList" class="view">
+    <textarea id="items" placeholder="Soronként egy elem…&#10;pl.&#10;Pizza&#10;Gyros&#10;Sushi"></textarea>
+    <div class="hint">Soronként egy elem · <span class="count" id="count">0</span> db</div>
+    <div class="row">
+      <button class="btn sec" id="importBtn">📂 Importálás</button>
+      <button class="btn sec" id="exportBtn">💾 Exportálás</button>
+    </div>
+    <div class="row">
+      <button class="btn sec" id="shuffleBtn">🔀 Keverés</button>
+      <button class="btn sec" id="dedupeBtn">🧹 Duplikátumok ki</button>
+      <button class="btn sec" id="clearBtn">🗑️ Törlés</button>
+    </div>
+    <div class="hint">Importálható: .txt (soronként), .csv (vessző / pontosvessző), .json (tömb). A lista automatikusan mentődik a telefonon.</div>
+    <button class="btn" id="doneBtn">Kész → Kerék</button>
+    <input type="file" id="file" accept=".txt,.csv,.json,text/plain,text/csv,application/json">
+  </section>
+
+  <div class="modal" id="modal">
+    <div class="card">
+      <div class="lbl">A mai nyertes</div>
+      <div class="res" id="res">–</div>
+      <button class="btn" id="againBtn">Újra pörgetem</button>
+      <button class="btn sec" id="closeBtn">Bezárás</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const KEY = 'szerencsekerek.v1';
+  const $ = id => document.getElementById(id);
+  const cv = $('wheel'), ctx = cv.getContext('2d');
+  const ta = $('items');
+  const COLORS = ['#ff5c7a','#ffcc33','#4cd4a0','#4aa8ff','#b07cff','#ff8f40','#2ee6d6','#f25ce6','#8be04a','#ff6b6b','#5c7cff','#ffd166'];
+
+  let items = [], angle = 0, spinning = false, history = [];
+
+  // ---- tárolás (try/catch, ha a böngésző tiltja) ----
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ text: ta.value, removeWin: $('removeWin').checked, sound: $('soundOn').checked, history })); } catch(e){} };
+  const load = () => {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d) { ta.value = d.text || ''; $('removeWin').checked = !!d.removeWin; $('soundOn').checked = d.sound !== false; history = d.history || []; }
+    } catch(e){}
+    if (!ta.value.trim()) ta.value = ['Pizza','Gyros','Sushi','Burger','Lángos','Pho leves','Tészta','Saláta'].join('\n');
+  };
+
+  const parse = () => ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+
+  function refresh() {
+    items = parse();
+    $('count').textContent = items.length;
+    $('tabCount').textContent = items.length;
+    $('spinBtn').disabled = items.length < 2;
+    draw();
+    renderHist();
+    save();
+  }
+
+  // ---- rajzolás ----
+  function resize() {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = r.width * dpr; cv.height = r.height * dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    draw();
+  }
+
+  function draw() {
+    const w = cv.getBoundingClientRect().width; if (!w) return;
+    const c = w/2, R = c - 6;
+    ctx.clearRect(0,0,w,w);
+    const n = Math.max(items.length, 1), seg = 2*Math.PI/n;
+    for (let i = 0; i < n; i++) {
+      const a0 = angle + i*seg - Math.PI/2;
+      ctx.beginPath(); ctx.moveTo(c,c); ctx.arc(c,c,R,a0,a0+seg); ctx.closePath();
+      let col = items.length ? COLORS[i % COLORS.length] : '#2c2d4d';
+      if (n % COLORS.length === 1 && i === n-1 && n > 1) col = COLORS[(i+3) % COLORS.length]; // ne legyen két egyforma szomszéd
+      ctx.fillStyle = col; ctx.fill();
+      ctx.strokeStyle = 'rgba(15,16,32,.6)'; ctx.lineWidth = 2; ctx.stroke();
+      if (!items.length) continue;
+      ctx.save();
+      ctx.translate(c,c); ctx.rotate(a0 + seg/2);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#11121f';
+      const fs = Math.max(9, Math.min(18, (R*seg)/2.2, 260/n + 6));
+      ctx.font = `700 ${fs}px -apple-system,Segoe UI,Roboto,sans-serif`;
+      let t = items[i]; const maxW = R*0.72;
+      while (ctx.measureText(t).width > maxW && t.length > 2) t = t.slice(0,-2) + '…';
+      ctx.fillText(t, R - 12, 0);
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(c,c,R,0,2*Math.PI); ctx.lineWidth = 6; ctx.strokeStyle = '#ffcc33'; ctx.stroke();
+  }
+
+  // ---- hang ----
+  let ac;
+  function tick() {
+    if (!$('soundOn').checked) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 900; o.type = 'square';
+      g.gain.setValueAtTime(.06, ac.currentTime); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + .04);
+      o.connect(g).connect(ac.destination); o.start(); o.stop(ac.currentTime + .05);
+    } catch(e){}
+  }
+
+  // ---- pörgetés ----
+  function spin() {
+    if (spinning || items.length < 2) return;
+    spinning = true; $('spinBtn').disabled = true; $('hub').textContent = '…';
+    const n = items.length, seg = 2*Math.PI/n;
+    const win = (crypto.getRandomValues(new Uint32Array(1))[0]) % n;
+    // a mutató felül van: a nyertes szelet közepe kerüljön 0 szögre (felül)
+    const jitter = (Math.random() - .5) * seg * 0.7;
+    const target = -(win*seg + seg/2) + jitter;
+    const cur = ((angle % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
+    let delta = ((target - cur) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI);
+    delta += 2*Math.PI * (6 + Math.floor(Math.random()*3));
+    const start = angle, dur = 4800 + Math.random()*1200, t0 = performance.now();
+    let lastIdx = -1;
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch(e){}
+    (function frame(now) {
+      const p = Math.min(1, (now - t0)/dur);
+      const e = 1 - Math.pow(1 - p, 4);
+      angle = start + delta*e;
+      const norm = ((-angle % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
+      const idx = Math.floor(norm/seg) % n;
+      if (idx !== lastIdx) { tick(); lastIdx = idx; }
+      draw();
+      if (p < 1) requestAnimationFrame(frame); else done(win);
+    })(t0);
+  }
+
+  function done(win) {
+    spinning = false; $('hub').textContent = 'PÖRGESS';
+    const val = items[win];
+    $('res').textContent = val;
+    $('modal').classList.add('on');
+    if (navigator.vibrate) try { navigator.vibrate([40,40,80]); } catch(e){}
+    history.unshift(val); history = history.slice(0, 30);
+    if ($('removeWin').checked) {
+      const lines = parse(); lines.splice(win, 1); ta.value = lines.join('\n');
+    }
+    refresh();
+  }
+
+  function renderHist() {
+    $('histBox').hidden = !history.length;
+    $('hist').innerHTML = '';
+    history.forEach(h => { const li = document.createElement('li'); li.textContent = h; $('hist').appendChild(li); });
+  }
+
+  // ---- import / export ----
+  function importText(name, text) {
+    let list = [];
+    try {
+      if (/\.json$/i.test(name)) {
+        const j = JSON.parse(text);
+        list = (Array.isArray(j) ? j : (j.items || [])).map(String);
+      } else if (/\.csv$/i.test(name)) {
+        list = text.split(/\r?\n|[;,]/);
+      } else {
+        list = text.split(/\r?\n/);
+      }
+    } catch(e) { toast('Nem sikerült beolvasni a fájlt'); return; }
+    list = list.map(s => s.replace(/^"|"$/g,'').trim()).filter(Boolean);
+    if (!list.length) { toast('Üres lista'); return; }
+    const replace = !ta.value.trim() || confirmReplace();
+    ta.value = replace ? list.join('\n') : (ta.value.trim() + '\n' + list.join('\n'));
+    refresh(); toast(`${list.length} elem importálva`);
+  }
+  function confirmReplace() { return window.confirm('Lecseréljem a jelenlegi listát?\nOK = csere, Mégse = hozzáfűzés'); }
+
+  function exportList() {
+    const blob = new Blob([parse().join('\n')], { type: 'text/plain' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lista.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 1800); }
+
+  // ---- fülek ----
+  function tab(w) {
+    $('tWheel').classList.toggle('on', w === 'wheel'); $('tList').classList.toggle('on', w === 'list');
+    $('vWheel').classList.toggle('on', w === 'wheel'); $('vList').classList.toggle('on', w === 'list');
+    if (w === 'wheel') requestAnimationFrame(resize);
+  }
+
+  // ---- események ----
+  $('tWheel').onclick = () => tab('wheel');
+  $('tList').onclick = () => tab('list');
+  $('doneBtn').onclick = () => tab('wheel');
+  $('spinBtn').onclick = spin;
+  cv.onclick = spin; $('hub').onclick = spin;
+  $('againBtn').onclick = () => { $('modal').classList.remove('on'); setTimeout(spin, 200); };
+  $('closeBtn').onclick = () => $('modal').classList.remove('on');
+  ta.addEventListener('input', refresh);
+  $('removeWin').onchange = save; $('soundOn').onchange = save;
+  $('importBtn').onclick = () => $('file').click();
+  $('file').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader(); r.onload = () => importText(f.name, r.result); r.readAsText(f); e.target.value = '';
+  };
+  $('exportBtn').onclick = exportList;
+  $('shuffleBtn').onclick = () => { const l = parse(); for (let i = l.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [l[i],l[j]] = [l[j],l[i]]; } ta.value = l.join('\n'); refresh(); };
+  $('dedupeBtn').onclick = () => { const b = parse().length; ta.value = [...new Set(parse())].join('\n'); refresh(); toast(`${b - parse().length} duplikátum törölve`); };
+  $('clearBtn').onclick = () => { if (confirm('Biztosan törlöd az egész listát?')) { ta.value = ''; history = []; refresh(); } };
+  window.addEventListener('resize', resize);
+
+  load(); refresh(); resize();
+})();
+</script>
+</body>
+</html>
